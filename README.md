@@ -52,6 +52,12 @@ file reads and incidental lookups are hidden. The full sessions are listed under
 
 ## Run it (offline, about a minute)
 
+## Run it (offline, about a minute)
+
+Python 3.12+. Only pytest and ruff, both pinned. No cloud service.
+
+### Linux / macOS
+
 ```sh
 git clone https://github.com/CodeTelemetry/grader-issue-lab.git && cd grader-issue-lab
 make install
@@ -59,8 +65,46 @@ make org-lint org-unit repo-integration
 make labgrader-test offline-repro     # expect: 18 fixtures, 0 mismatches
 ```
 
-Python 3.12+. Only pytest and ruff, both pinned. No cloud service. See
-[docs/REPRODUCE.md](docs/REPRODUCE.md) for the optional live path.
+### Windows (native, using uv)
+
+The offline lab can also be run natively on Windows without WSL
+or GNU Make using [uv](https://docs.astral.sh/uv/).
+
+With Git and uv installed, run the following in PowerShell:
+
+```powershell
+git clone https://github.com/CodeTelemetry/grader-issue-lab.git
+cd grader-issue-lab
+
+uv venv --python 3.12
+uv pip install -e ".[dev]"
+
+uv run ruff check src tests
+uv run pytest tests/unit
+uv run pytest tests/integration
+uv run pytest tests/labgrader
+uv run python -m labgrader.repro
+```
+
+Expected results:
+
+- Ruff: all checks passed
+- Unit tests: 8 passed
+- Integration tests: 4 passed
+- Labgrader tests: 20 passed
+- Offline reproduction: 18 fixtures, 0 mismatches
+
+Verified on native Windows with CPython 3.12.4, without
+modifications to the project source code.
+
+Note that `uv run` may generate a local `uv.lock` file. This
+file is not required by the lab and does not need to be committed.
+
+These commands reproduce the offline checks only. They are not
+substitutes for the exact command invocations required by the
+live Grader policy.
+
+See [docs/REPRODUCE.md](docs/REPRODUCE.md) for the optional live path.
 
 ## How policy combines
 
