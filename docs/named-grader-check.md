@@ -17,6 +17,14 @@ workflow is the gate workflow CodeTelemetry hands out, changed in three ways:
 
 `main`, its workflow and the repository's variables are unchanged.
 
+"Passive (reports only)" holds the organization and repository checks and
+none of the six task checks. A task check applies when the pull request closes
+its issue, and CodeTelemetry takes that list of issues only from the gate on
+`main`: a `pull_request` workflow is read from the pull request's own branch,
+so the list it sends is not trusted. Asked to judge with task checks and no
+trusted list, the gate fails the pull request, which is what the first run
+that named this Grader did while it still held them.
+
 No coding session produced this pull request, so there is nothing to score.
 What each check shows is whose pass rule decided:
 
