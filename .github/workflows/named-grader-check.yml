@@ -34,7 +34,7 @@ jobs:
           # The Grader asked for. A repository normally sets this through the
           # variable CODETELEMETRY_GRADER; here it is written in the file so the
           # repository's settings stay as they are.
-          CODETELEMETRY_GRADER: "g-000000000000"
+          CODETELEMETRY_GRADER: "g-4b02037ba32f"
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
