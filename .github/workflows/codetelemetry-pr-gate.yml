@@ -54,6 +54,11 @@ jobs:
         env:
           CODETELEMETRY_URL: "https://codetelemetry.com"
           CODETELEMETRY_GATE: "Txmgewg_x2LLGesZwkfyGg"
+          # The Grader this repository is judged by. Empty means the workspace's
+          # default Grader. Set the repository variable CODETELEMETRY_GRADER to
+          # a Grader's id (CodeTelemetry, Graders), or put an expression here to
+          # choose one by base branch.
+          CODETELEMETRY_GRADER: "g-000000000000"
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
@@ -88,9 +93,10 @@ jobs:
             echo "::add-mask::$oidc"
             body=$(jq -cn --arg gate "$CODETELEMETRY_GATE" --arg sha "$HEAD_SHA" \
               --argjson pr "$PR_NUMBER" --argjson attempt "$attempt" --arg head "$HEAD_REPOSITORY" \
-              --argjson linked "$linked" \
+              --argjson linked "$linked" --arg grader "${CODETELEMETRY_GRADER:-}" \
               '{gate: $gate, pullRequest: $pr, headSha: $sha, attempt: $attempt}
-                + (if $head == "" then {} else {headRepository: $head} end) + $linked')
+                + (if $head == "" then {} else {headRepository: $head} end)
+                + (if $grader == "" then {} else {grader: $grader} end) + $linked')
             status=$(curl -sS --max-time 120 -o "$out" -w '%{http_code}' -X POST \
               "$CODETELEMETRY_URL/api/integrations/github/gate/check" \
               -H "Authorization: Bearer $oidc" -H "Content-Type: application/json" \
@@ -120,10 +126,13 @@ jobs:
                 sleep "$wait" ;;
               success|failure|error)
                 details=$(jq -r '.detailsUrl // empty' "$out")
+                # Why a failing verdict failed, one single-line sentence each.
+                why=$(jq -r '(.explanation // [])[:8][] | tostring | gsub("[\r\n]"; " ") | "- " + .[:300]' "$out" 2>/dev/null || true)
                 {
                   echo "### CodeTelemetry PR gate"
                   echo
                   echo "$message"
+                  if [ -n "$why" ]; then echo; echo "$why"; fi
                   if [ -n "$details" ]; then echo; echo "[Open the deciding session]($details)"; fi
                 } >> "$GITHUB_STEP_SUMMARY"
                 if [ "$state" = "success" ]; then
@@ -131,6 +140,7 @@ jobs:
                   exit 0
                 fi
                 echo "::error::$message"
+                if [ -n "$why" ]; then echo "Why:"; echo "$why"; fi
                 exit 1 ;;
               *)
                 echo "::error::CodeTelemetry sent an unexpected answer."
