@@ -11,11 +11,11 @@ effective checks = organization ∪ repository(repositoryId) ∪ ⋃ task(issue)
 * **Repository** checks (`.codetelemetry/grader.json`) carry the recorded
   `repositoryId` (`grader-issue-lab`) and apply only to that repository.
 * **Task** checks come only from the approved, versioned mapping
-  (`.codetelemetry/demo/task-policy.json`). They're selected by the issues that GitHub
+  ([live task checks](../.codetelemetry/tasks.json) or the [offline mapping](../.codetelemetry/demo/task-policy.json), depending on the evaluator). They're selected by the issues that GitHub
   reports the PR closes.
 
 Levels only add. No level can disable, exempt or weaken a check from a broader
-level. The loader rejects `disable`, `override`, `exempt`, `skip`, `enabled: false`
+level. The offline simulator loader rejects `disable`, `override`, `exempt`, `skip`, `enabled: false`
 and any unknown key on a mapping entry. If a check id appears at two levels it
 keeps both origins. If the two definitions differ, the policy is rejected rather
 than one of them winning.
@@ -45,26 +45,19 @@ never quietly reduced to just the org and repo checks.
 | missing | it never ran, and the evidence is complete enough to say so |
 | unknown | deciding output truncated, or a telemetry gap means neither a run nor its absence is provable |
 
-## What exists in Code Telemetry today (2026-11-11)
+## Recorded workspace policy and offline reproduction
 
-| Level | Product status | In this lab |
-| -- | -- | -- |
-| Organization | Org-scope Grader configuration (ELL-556, ELL-559; Ready for Acceptance) | real `grader.json` format, **not yet published live from this lab** |
-| Repository | Check-level `repositoryId` is supported | real `grader.json`, **not yet published live from this lab** |
-| Task / issue | **Not implemented.** No check field selects by issue (backend `agent/grader.ts` allowed fields). `applicabilityRule` matches observed activity, which is agent-controlled, so it must not stand in for it. `seed_grader_config` discovers build tasks, not issues. | **demo schema**, offline simulator only. Product work tracked in ELL-607. |
+The [policy inventory](../.codetelemetry/README.md) identifies the organization,
+repository and issue checks published in workspace policy v3. The public
+[PR 11](https://github.com/CodeTelemetry/grader-issue-lab/pull/11) demonstrates
+issue 5 selection on November 13, 2026. On head `a73a016`,
+[attempt 2](https://github.com/CodeTelemetry/grader-issue-lab/actions/runs/43460790921/attempts/2)
+blocked stale evidence. After the checks ran again on the same head,
+[attempt 5](https://github.com/CodeTelemetry/grader-issue-lab/actions/runs/43460790921/attempts/5)
+passed. The [traceability table](../README.md#traceability) identifies each
+staged session and revision.
 
-This lab does **not** fake the task level by publishing every task check globally,
-or by editing the published policy for each PR. Until ELL-607 ships, the task-level
-outcomes here come from the offline simulator and are labelled that way.
-
-### Where task selection should fit (proposal in ELL-607)
-
-The gate evaluator already pins the evaluation to `headSha` and `policyVersion`
-(`integrations/github/gateEvaluator.ts`). The smallest safe extension:
-
-1. Store the task mapping as versioned Grader config at org or repo scope, managed
-   through the MCP like `grader.json`.
-2. When the gate evaluates a PR head, fetch `closingIssuesReferences` from GitHub for
-   that PR and record the result in the snapshot.
-3. Union the mapped checks into the effective policy, recording origin per check. If
-   linkage is required and missing, fail closed.
+For offline reproduction, the simulator reads its own
+[demo schema](../.codetelemetry/demo/README.md) and the synthetic fixtures in
+`examples/evidence/`. See the [reproduction guide](REPRODUCE.md) for commands
+and the separate workspace prerequisites for live evaluation.
