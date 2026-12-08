@@ -1,7 +1,7 @@
-# DEMO SCHEMA, not read by Code Telemetry
+# Offline task policy
 
-`task-policy.json` uses `codetelemetry-lab/task-policy@demo`, a format proposed for
-this lab. Code Telemetry has no task-scope API yet (tracked as ELL-607). Only the
-offline simulator in `src/labgrader/` reads this file. Don't publish it as Grader
-configuration, and don't copy its task checks into the organization or repository
-policy to imitate task scope.
+Only the simulator in `src/labgrader/` reads `task-policy.json`, which uses
+`codetelemetry-lab/task-policy@demo` to select checks for synthetic fixtures.
+The [workspace policy inventory](../README.md) identifies the organization,
+repository and [issue checks](../tasks.json) published in policy v3.
+The [reproduction guide](../../docs/REPRODUCE.md) explains both paths.
